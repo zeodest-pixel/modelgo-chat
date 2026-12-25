@@ -425,7 +425,7 @@ html,body{overflow-x:clip}
       <button class="btn" id="settingsBtn"></button>
       <details class="apk"><summary style="cursor:pointer;font:700 15px var(--serif);color:var(--gold-ink);min-height:44px">Usar no Android (APK)</summary>
         <p>Baixe o APK e instale no celular para conversar sem abrir o navegador. No app você cola sua chave de novo: chave e conversas ficam separadas das do site, sem sincronização. É um arquivo direto, não uma loja de aplicativos — o Android pode pedir uma confirmação para instalar.</p>
-        <a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.3" download id="apkBtn">Baixar APK para Android</a>
+        <a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.4" download id="apkBtn">Baixar APK para Android</a>
       </details>
     </div>
   </aside>
@@ -444,7 +444,7 @@ html,body{overflow-x:clip}
       <button class="icon-btn" id="criarTopBtn" aria-label="Criar imagem ou vídeo"></button>
       <button class="icon-btn" id="themeBtn" aria-label="Alternar tema"></button>
       <button class="icon-btn" id="fsBtn" aria-label="Tela cheia"></button>
-      <a class="icon-btn" href="ModelGo-Chat.apk?v=1.3" download aria-label="Baixar app Android" id="apkTop"></a>
+      <a class="icon-btn" href="ModelGo-Chat.apk?v=1.4" download aria-label="Baixar app Android" id="apkTop"></a>
     </header>
 
     <section id="msgs" aria-label="Conversa"><div class="wrap" id="msgWrap"></div></section>
@@ -455,7 +455,7 @@ html,body{overflow-x:clip}
       <div id="pending"></div>
       <div class="comp-row">
         <div class="comp-tools">
-          <button class="icon-btn" id="attachBtn" aria-label="Anexar imagem ou arquivo de texto"></button>
+          <button class="icon-btn" id="attachBtn" aria-label="Anexar imagem, arquivo, APK ou ZIP"></button>
           <button class="icon-btn" id="micBtn" aria-label="Ditar por voz" aria-pressed="false"></button>
         </div>
         <textarea id="input" rows="1" maxlength="200000" placeholder="Sua pergunta…" aria-label="Mensagem"></textarea>
@@ -465,7 +465,7 @@ html,body{overflow-x:clip}
         <span class="kbd-hint opt-hint">Ctrl+K nova conversa · Ctrl+/ busca · Esc fecha painéis</span>
         <span>Chave só neste navegador · parar pode não parar a cobrança.</span></p>
       <input type="file" id="fileInput" class="sr" multiple
-        accept="image/*,.txt,.md,.json,.csv,.log,.js,.ts,.py,.html,.css,.xml,.yaml,.yml">
+        accept="image/*,.apk,.zip,.txt,.md,.json,.csv,.log,.js,.ts,.py,.html,.css,.xml,.yaml,.yml,.java,.kt">
     </div>
   </main>
 </div>
@@ -629,7 +629,7 @@ html,body{overflow-x:clip}
       <label class="btn" for="importInput" style="cursor:pointer">Importar conversa ou backup (.md, .txt ou .json)</label>
       <input type="file" id="importInput" class="sr" accept=".md,.txt,.json,text/plain,application/json">
       <button class="btn" id="exportAllBtn">Backup de tudo (.json, sem a chave)</button>
-      <a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.3" download>Baixar APK para Android</a>
+      <a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.4" download>Baixar APK para Android</a>
       <button class="btn btn-danger" id="wipeBtn">Apagar todos os dados locais</button>
     </div>
     <p class="help" style="color:var(--muted);font-size:13.5px;margin-top:16px">
@@ -1118,7 +1118,7 @@ const SUGS=[
 ];
 function emptyHtml(){
   const sug='<div class="sugs">'+SUGS.map(s=>'<button class="sug" data-sug="'+esc(s[1])+'"><b>'+esc(s[0])+"</b><span>"+esc(s[1])+"</span></button>").join("")+"</div>";
-  const apk='<div class="setup-note"><p><b>Usar no Android:</b> baixe o APK e instale no celular para conversar sem abrir o navegador. No app você cola sua chave de novo: chave e conversas ficam separadas das do site, sem sincronização.</p><a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.3" download>Baixar APK para Android</a></div>';
+  const apk='<div class="setup-note"><p><b>Usar no Android:</b> baixe o APK e instale no celular para conversar sem abrir o navegador. No app você cola sua chave de novo: chave e conversas ficam separadas das do site, sem sincronização.</p><a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.4" download>Baixar APK para Android</a></div>';
   if(!settings.key)return '<div id="empty"><p class="kicker">ModelGo Chat · mesa Voxcapitalism</p>'+
     "<h2>Falta só a sua <em>chave</em> para começar</h2>"+
     "<p>Cole sua chave ModelGo, escolha um modelo liberado para ela e envie a primeira mensagem. Não há chave nem saldo incluídos: o uso é descontado da sua conta ModelGo.</p>"+
@@ -1254,7 +1254,7 @@ function renderReceipt(){
 function renderPending(){
   $("#pending").innerHTML=pending.map((p,i)=>
     '<span class="pend">'+(p.kind==="image"?'<img alt="" src="'+esc(p.dataUrl)+'">':icon("file",16))+
-    esc(p.name)+(p.kind==="image"?" (precisa de modelo que veja imagem)":"")+
+    esc(p.label||p.name)+(p.kind==="image"?" (precisa de modelo que veja imagem)":"")+
     '<button data-unpend="'+i+'" aria-label="Remover anexo">×</button></span>').join("");
   $$("#pending [data-unpend]").forEach(b=>b.onclick=()=>{pending.splice(+b.dataset.unpend,1);renderPending();});
 }
@@ -1969,9 +1969,12 @@ async function send(){
   if(!confirmBigContext(activeChat()||{messages:[]},text,pending))return;
   const chat=ensureChat();
   let content=text;const images=[],files=[];
+  if(!content&&pending.some(p=>p.kind==="apk"))
+    content="Analise este APK: o que ele é, permissões, riscos e o que dá para mudar.";
   pending.forEach(p=>{
     if(p.kind==="image")images.push(p.dataUrl);
-    else{files.push(p.name);content+=(content?"\n\n":"")+"[Arquivo anexado: "+p.name+"]\n```\n"+p.text+"\n```";}
+    else{files.push(p.name);content+=(content?"\n\n":"")
+      +(p.kind==="apk"?"```\n"+p.text+"\n```":"[Arquivo anexado: "+p.name+"]\n```\n"+p.text+"\n```");}
   });
   chat.messages.push({role:"user",content,ts:Date.now(),images,files});
   if(chat.messages.filter(m=>m.role==="user").length===1)
@@ -2118,7 +2121,312 @@ function reencodeImage(file){
   });
 }
 const TEXT_EXTS=new Set(["txt","md","json","csv","log","js","ts","py","html",
-  "css","xml","yaml","yml"]);
+  "css","xml","yaml","yml","java","kt","properties","gradle","sh"]);
+/* ---------- APK/ZIP local (v1.4): mapa de texto, binario nao sai daqui ---------- */
+const APK_MAX_FILE=128*1024*1024,APK_MAX_ENTRIES=10000,APK_MAX_UNC=512*1024*1024,
+  APK_MAX_SUMMARY=60000;
+function apkClean(s,max){return String(s==null?"":s).replace(/`/g,"'")
+  .replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,max||220);}
+function apkSafeName(raw){const n=String(raw||"").split(/[\\/]/).pop();
+  return apkClean(n,120)||"arquivo";}
+function apkFmt(b){if(b<1024)return b+" B";
+  if(b<1048576)return (b/1024).toFixed(1)+" KB";
+  return (b/1048576).toFixed(1)+" MB";}
+async function apkInflate(bytes,cap){
+  if(typeof DecompressionStream==="undefined")
+    throw new Error("sem-inflate");
+  const ds=new DecompressionStream("deflate-raw");
+  const stream=new Blob([bytes]).stream().pipeThrough(ds);
+  const reader=stream.getReader();const chunks=[];let total=0;
+  for(;;){const{done,value}=await reader.read();if(done)break;
+    total+=value.length;
+    if(total>cap){try{await reader.cancel();}catch(e){}
+      const kept=new Uint8Array(cap);let o=0;
+      for(const c of chunks){const take=Math.min(c.length,cap-o);
+        kept.set(c.subarray(0,take),o);o+=take;if(o>=cap)break;}
+      if(o<cap)kept.set(value.subarray(0,cap-o),o);
+      return{data:kept,truncated:true,total};}
+    chunks.push(value);}
+  const out=new Uint8Array(total);let o=0;
+  for(const c of chunks){out.set(c,o);o+=c.length;}
+  return{data:out,truncated:false,total};
+}
+/* Le o diretorio central do zip; extrai so manifest, dex e textos. */
+async function apkReadZip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);
+  let eocd=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--){
+    if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+  if(eocd<0)throw new Error("nao-zip");
+  const total=dv.getUint16(eocd+10,true);
+  let off=dv.getUint32(eocd+16,true);
+  const ents=[];let unc=0,bomb=false,cut=false;
+  const dec=new TextDecoder("utf-8");
+  for(let i=0;i<total;i++){
+    if(off+46>buf.byteLength||dv.getUint32(off,true)!==0x02014b50)break;
+    if(ents.length>=APK_MAX_ENTRIES){cut=true;break;}
+    const method=dv.getUint16(off+10,true);
+    const compSize=dv.getUint32(off+20,true);
+    const size=dv.getUint32(off+24,true);
+    const nameLen=dv.getUint16(off+28,true);
+    const extraLen=dv.getUint16(off+30,true);
+    const commentLen=dv.getUint16(off+32,true);
+    const localOff=dv.getUint32(off+42,true);
+    const name=dec.decode(u8.subarray(off+46,off+46+nameLen));
+    off+=46+nameLen+extraLen+commentLen;
+    if(name.endsWith("/"))continue;
+    unc+=size;
+    if(unc>APK_MAX_UNC){bomb=true;break;}
+    const ent={name:apkClean(name,200),size,data:null};
+    const base=name.split("/").pop();
+    const want=name==="AndroidManifest.xml"?2*1024*1024
+      :/^classes\d*\.dex$/.test(base)?48*1024*1024
+      :/\.(txt|md|json|csv|log|js|ts|py|html|css|xml|yaml|yml|java|kt|properties|gradle|sh)$/i.test(name)
+        ?48*1024:0;
+    if(want&&localOff+30<=buf.byteLength
+        &&dv.getUint32(localOff,true)===0x04034b50){
+      const ln=dv.getUint16(localOff+26,true),le=dv.getUint16(localOff+28,true);
+      const start=localOff+30+ln+le;
+      const comp=u8.subarray(start,Math.min(buf.byteLength,start+compSize));
+      try{
+        if(method===0)ent.data=comp.subarray(0,Math.min(comp.length,want));
+        else if(method===8)ent.data=(await apkInflate(comp,want)).data;
+      }catch(e){ent.data=null;}
+    }
+    ents.push(ent);
+  }
+  if(!ents.length)throw new Error("nao-zip");
+  return{ents,bomb,cut};
+}
+function axmlPool(dv,u8,off){
+  const count=dv.getUint32(off+8,true),flags=dv.getUint32(off+16,true);
+  const start=dv.getUint32(off+20,true),utf8=!!(flags&0x100);
+  const out=[];if(count>200000)return out;
+  const dec=new TextDecoder("utf-8");
+  for(let i=0;i<count;i++){
+    let p=off+start+dv.getUint32(off+28+i*4,true);
+    if(p<0||p>=u8.length){out.push("");continue;}
+    try{
+      if(utf8){
+        const len8=()=>{let v=u8[p++];if(v&0x80)v=((v&0x7f)<<8)|u8[p++];return v;};
+        len8();const len=len8();
+        out.push(dec.decode(u8.subarray(p,Math.min(u8.length,p+len))));
+      }else{
+        let len=dv.getUint16(p,true);p+=2;
+        if(len&0x8000){len=((len&0x7fff)<<16)|dv.getUint16(p,true);p+=2;}
+        out.push(new TextDecoder("utf-16le")
+          .decode(u8.subarray(p,Math.min(u8.length,p+len*2))));
+      }
+    }catch(e){out.push("");}
+  }
+  return out;
+}
+function axmlParse(bytes){
+  try{
+    const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    if(bytes.length<8||dv.getUint16(0,true)!==0x0003)return null;
+    let pool=null,off=dv.getUint16(2,true);
+    const m={pkg:"",versionName:"",versionCode:"",minSdk:"",targetSdk:"",
+      label:"",appFlags:"",permissions:new Set(),activities:[],services:[],
+      receivers:[],providers:[],features:[]};
+    const get=i=>(i>=0&&pool&&i<pool.length)?pool[i]:"";
+    while(off+8<=bytes.length){
+      const type=dv.getUint16(off,true),size=dv.getUint32(off+4,true);
+      if(size<8)break;
+      if(type===0x0001)pool=axmlPool(dv,bytes,off);
+      else if(type===0x0102&&pool){
+        const el=get(dv.getUint32(off+20,true));
+        const attrStart=dv.getUint16(off+24,true);
+        let attrSize=dv.getUint16(off+26,true);if(attrSize<20)attrSize=20;
+        const attrCount=Math.min(dv.getUint16(off+28,true),200);
+        const attrs={};
+        for(let i=0;i<attrCount;i++){
+          const a=off+16+attrStart+i*attrSize;
+          if(a+20>bytes.length)break;
+          const an=get(dv.getUint32(a+4,true));
+          const raw=dv.getInt32(a+8,true),dt=bytes[a+15];
+          const data=dv.getUint32(a+16,true);
+          let val;
+          if(raw!==-1)val=get(raw);
+          else if(dt===0x03)val=get(data);
+          else if(dt===0x10)val=String(data|0);
+          else if(dt===0x11)val="0x"+data.toString(16);
+          else if(dt===0x12)val=data?"true":"false";
+          else if(dt===0x01)val="@"+data.toString(16);
+          else val=String(data);
+          if(an)attrs[an]=apkClean(val,220);
+        }
+        const name=attrs.name||"";
+        if(el==="manifest"){m.pkg=apkClean(attrs.package,160);
+          m.versionName=apkClean(attrs.versionName,60);
+          m.versionCode=apkClean(attrs.versionCode,30);}
+        else if(el==="uses-sdk"){m.minSdk=apkClean(attrs.minSdkVersion,20);
+          m.targetSdk=apkClean(attrs.targetSdkVersion,20);}
+        else if(el==="uses-permission"||el==="uses-permission-sdk-23"){
+          if(name)m.permissions.add(name);}
+        else if(el==="uses-feature"){if(name)m.features.push(name);}
+        else if(el==="application"){m.label=apkClean(attrs.label,120);
+          m.appFlags=["debuggable","allowBackup","usesCleartextTraffic",
+            "networkSecurityConfig","requestLegacyExternalStorage"]
+            .filter(k=>k in attrs).map(k=>k+"="+attrs[k]).join(" ");}
+        else if(el==="activity"||el==="activity-alias"){
+          if(name)m.activities.push(name+(attrs.exported==="true"?" (exported)":""));}
+        else if(el==="service"){
+          if(name)m.services.push(name+(attrs.exported==="true"?" (exported)":""));}
+        else if(el==="receiver"){
+          if(name)m.receivers.push(name+(attrs.exported==="true"?" (exported)":""));}
+        else if(el==="provider"){
+          if(name)m.providers.push(name+(attrs.authorities?" ["+attrs.authorities+"]":""));}
+      }
+      off+=size;
+    }
+    return pool?m:null;
+  }catch(e){return null;}
+}
+function dexParse(bytes){
+  try{
+    if(bytes.length<112)return null;
+    if(new TextDecoder().decode(bytes.subarray(0,4))!=="dex\n")return null;
+    const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const sSize=dv.getUint32(56,true),sOff=dv.getUint32(60,true);
+    const tSize=dv.getUint32(64,true),tOff=dv.getUint32(68,true);
+    if(sSize>2000000)return null;
+    const dec=new TextDecoder("utf-8"),strings=[];
+    for(let i=0;i<sSize&&i<300000;i++){
+      const o=sOff+i*4;if(o+4>bytes.length)break;
+      let p=dv.getUint32(o,true);
+      while(p<bytes.length&&(bytes[p++]&0x80)){}
+      const start=p,cap=Math.min(bytes.length,start+4096);
+      while(p<cap&&bytes[p]!==0)p++;
+      strings.push(dec.decode(bytes.subarray(start,p)));
+    }
+    const d={stringCount:sSize,classCount:tSize,permissions:new Set(),
+      classes:[],urls:[]};
+    for(const s of strings){
+      if(s.startsWith("android.permission.")&&s.length<90)d.permissions.add(s);
+      else if(/^https?:\/\//.test(s)&&s.length<220&&d.urls.length<200)
+        d.urls.push(apkClean(s,220));
+    }
+    for(let i=0;i<tSize&&i<100000;i++){
+      const o=tOff+i*4;if(o+4>bytes.length)break;
+      const idx=dv.getUint32(o,true);
+      if(idx>=strings.length)continue;
+      const desc=strings[idx];
+      if(desc.length>2&&desc[0]==="L"&&desc.endsWith(";"))
+        d.classes.push(desc.slice(1,-1).replace(/\//g,"."));
+    }
+    return d;
+  }catch(e){return null;}
+}
+async function apkSummarize(file){
+  const name=apkSafeName(file.name);
+  const apkName=/\.apk$/i.test(name);
+  const buf=await file.arrayBuffer();
+  const{ents,bomb,cut}=await apkReadZip(buf);
+  const manifestEnt=ents.find(e=>e.name==="AndroidManifest.xml");
+  const dexEnts=ents.filter(e=>/^classes\d*\.dex$/.test(e.name.split("/").pop())&&e.data);
+  const isApk=apkName||!!manifestEnt||dexEnts.length>0;
+  let sb=(isApk?"[APK anexado: ":"[ZIP anexado: ")+name+" ("+apkFmt(file.size)
+    +", "+ents.length+" arquivos) — lido neste aparelho; o binário NÃO foi enviado]\n"
+    +"Limites honestos: você (modelo) recebe só este mapa de texto. Dá para "
+    +"analisar, explicar, apontar risco e gerar código/arquivo novo "
+    +"(Canvas/criar arquivo). NÃO dá para recompilar, assinar nem instalar "
+    +"um APK modificado dentro deste app. Se pedirem mudança, entregue o "
+    +"código/passo a passo e diga o que falta para virar APK de verdade.\n";
+  if(bomb)sb+="AVISO: leitura parada no teto de segurança (tamanho "
+    +"descomprimido); o mapa abaixo é parcial.\n";
+  if(cut)sb+="AVISO: lista cortada em "+APK_MAX_ENTRIES+" entradas.\n";
+  const list=(title,items,cap)=>{
+    if(!items||!items.length)return;
+    sb+=title+" ("+items.length+"):\n";
+    items.slice(0,cap).forEach(x=>{sb+="- "+apkClean(x,220)+"\n";});
+    if(items.length>cap)sb+="... e mais "+(items.length-cap)+".\n";
+  };
+  const permissions=new Set();
+  if(manifestEnt&&manifestEnt.data){
+    const m=axmlParse(manifestEnt.data);
+    if(m){
+      sb+="\n== AndroidManifest.xml ==\n";
+      if(m.pkg)sb+="package: "+m.pkg+"\n";
+      if(m.versionName||m.versionCode)
+        sb+="versão: "+m.versionName+" (versionCode "+m.versionCode+")\n";
+      if(m.minSdk||m.targetSdk)
+        sb+="sdk: min "+m.minSdk+", alvo "+m.targetSdk+"\n";
+      if(m.label)sb+="label: "+m.label+"\n";
+      if(m.appFlags)sb+="application: "+m.appFlags+"\n";
+      m.permissions.forEach(p=>permissions.add(p));
+      list("activities",m.activities,60);list("services",m.services,40);
+      list("receivers",m.receivers,40);list("providers",m.providers,20);
+      list("uses-feature",m.features,30);
+    }else sb+="\n== AndroidManifest.xml ==\n(não consegui interpretar o "
+      +"manifest binário neste navegador)\n";
+  }else if(isApk)sb+="\n(sem AndroidManifest.xml legível dentro do arquivo)\n";
+  const classes=new Set(),urls=new Set(),dexNotes=[];
+  for(const de of dexEnts.slice(0,8)){
+    const d=dexParse(de.data);
+    if(!d){dexNotes.push(de.name+": não interpretado");continue;}
+    dexNotes.push(de.name+" ("+apkFmt(de.data.length)+" lidos, "
+      +d.stringCount+" strings, "+d.classCount+" classes)");
+    d.permissions.forEach(p=>permissions.add(p));
+    d.classes.forEach(c=>{if(classes.size<400)classes.add(c);});
+    d.urls.forEach(u=>{if(urls.size<60)urls.add(u);});
+  }
+  if(permissions.size){
+    sb+="\n== Permissões detectadas ("+permissions.size+") ==\n";
+    [...permissions].sort().forEach(p=>{sb+="- "+p+"\n";});
+  }
+  if(dexNotes.length){
+    sb+="\n== Código (dex) ==\n";
+    dexNotes.forEach(s=>{sb+="- "+s+"\n";});
+    list("classes (amostra, fora da plataforma)",
+      [...classes].filter(c=>!/^(android|java|kotlin|androidx)\./.test(c)),120);
+    list("URLs achadas nas strings",[...urls],40);
+  }
+  const sos=[],certs=[],assets=[],byTop={};
+  for(const e of ents){
+    const top=e.name.includes("/")?e.name.split("/")[0]:"(raiz)";
+    byTop[top]=(byTop[top]||0)+1;
+    if(e.name.endsWith(".so"))sos.push(e.name+" ("+apkFmt(e.size)+")");
+    if(e.name.startsWith("META-INF/"))certs.push(e.name);
+    if(e.name.startsWith("assets/"))assets.push(e.name);
+  }
+  sb+="\n== Estrutura ==\n";
+  Object.entries(byTop).forEach(([k,v])=>{sb+="- "+k+": "+v+" arquivo(s)\n";});
+  list("libs nativas (.so)",sos,40);
+  list("META-INF (assinatura/manifesto do jar)",certs,20);
+  list("assets (amostra)",assets,40);
+  sb+="maiores arquivos:\n";
+  [...ents].sort((a,b)=>b.size-a.size).slice(0,40)
+    .forEach(e=>{sb+="- "+e.name+" ("+apkFmt(e.size)+")\n";});
+  sb+="lista de arquivos (amostra de até 200 de "+ents.length+"):\n";
+  ents.slice(0,200).forEach(e=>{sb+="- "+e.name+" ("+apkFmt(e.size)+")\n";});
+  if(ents.length>200)sb+="... e mais "+(ents.length-200)
+    +" arquivo(s) não listados.\n";
+  if(!apkName){
+    const texts=ents.filter(e=>e.data&&e.data.length
+      &&/\.(txt|md|json|csv|log|js|ts|py|html|css|xml|yaml|yml|java|kt|properties|gradle|sh)$/i.test(e.name))
+      .slice(0,12);
+    let budget=120000;const dec=new TextDecoder("utf-8");
+    const shown=[];
+    for(const e of texts){
+      if(budget<=0)break;
+      const t=dec.decode(e.data);
+      if(t.includes("\u0000"))continue;
+      shown.push([e.name,t.slice(0,budget)]);budget-=t.length;
+    }
+    if(shown.length){
+      sb+="\n== Textos dentro do zip ==\n";
+      for(const[n,t]of shown)
+        sb+="\n--- "+n+" ---\n"+t.replace(/```/g,"'''")+(t.endsWith("\n")?"":"\n");
+    }
+  }
+  if(sb.length>APK_MAX_SUMMARY)
+    sb=sb.slice(0,APK_MAX_SUMMARY)+"\n[resumo cortado no teto de "
+      +APK_MAX_SUMMARY+" caracteres — peça uma parte específica se precisar]\n";
+  return{summary:scrubSecrets(sb),isApk,
+    chip:(isApk?"APK anexado: ":"ZIP anexado: ")+name+" ("+apkFmt(file.size)
+      +", "+ents.length+" arquivos)"};
+}
 function handleFiles(fileList){
   [...fileList].forEach(f=>{
     if(pending.length>=4){
@@ -2132,13 +2440,29 @@ function handleFiles(fileList){
           (f.type==="image/gif"?"; GIF virou imagem parada":"")+
           "). Se o modelo não enxergar imagens, ele avisa na resposta.");
       }).catch(()=>toast("Não consegui ler essa imagem: "+f.name));
+    }else if(/\.(apk|zip)$/i.test(f.name)){
+      if(f.size>APK_MAX_FILE){toast("Arquivo grande demais para anexar (máx. 128 MB): "+f.name);return;}
+      toast("Lendo "+f.name+" aqui no aparelho…");
+      apkSummarize(f).then(r=>{
+        if(pending.length>=4){toast("Máximo de 4 anexos por mensagem.");return;}
+        const used=pending.reduce((a,p)=>a+(p.text?p.text.length:0),0);
+        if(used+r.summary.length>240000){
+          toast("Anexos já somam muito texto nesta mensagem. Envie estes primeiro.");return;}
+        pending.push({kind:"apk",name:apkSafeName(f.name),label:r.chip
+          +" — o modelo recebe o mapa, não o binário",text:r.summary});
+        renderPending();
+        toast(r.isApk?"APK lido neste aparelho. Escreva o que quer que o modelo faça com ele e envie."
+          :"ZIP lido neste aparelho. Escreva o pedido e envie.");
+      }).catch(e=>toast(e&&e.message==="sem-inflate"
+        ?"Este navegador não consegue abrir o APK/ZIP aqui. Use o app Android ou outro navegador."
+        :"Não consegui ler esse arquivo como APK/ZIP. Confira se ele não está corrompido."));
     }else{
       const ext=(f.name.split(".").pop()||"").toLowerCase();
       if(!TEXT_EXTS.has(ext)){
         toast(ext==="pdf"
           ?"PDF ainda não leio aqui. Mande o texto em .txt/.md ou uma foto da página."
           :"Não anexo esse tipo de arquivo ("+(ext?"."+ext:f.type||"sem extensão")+
-           "): só imagem ou texto (.txt, .md, .json, .csv, código). Nada foi anexado.");
+           "): só imagem, texto/código, APK ou ZIP. Nada foi anexado.");
         return;}
       if(f.size>MAX_TEXT*2){toast("Arquivo grande demais: "+f.name+". Corte um pedaço e tente de novo.");return;}
       const r=new FileReader();
