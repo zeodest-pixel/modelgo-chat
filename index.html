@@ -408,7 +408,7 @@ html,body{overflow-x:clip}
 #tickerTrack{font-size:10.5px}
 .notice.ok{border-color:var(--gold)}
 .model-row .px{color:var(--gold-ink)}
-#toast{pointer-events:none;top:64px;bottom:auto}
+#toast{pointer-events:none;top:auto;bottom:calc(132px + env(safe-area-inset-bottom))}
 .field input[type=search],.field select{width:100%;background:var(--bg);
   border:1px solid var(--line2);border-radius:6px;padding:11px 13px;min-height:var(--tap);color:var(--ink)}
 .inline{flex-wrap:wrap}.inline .btn{flex:1 1 140px;white-space:normal}
@@ -434,7 +434,7 @@ html,body{overflow-x:clip}
 .ver-badge{font:700 10.5px var(--mono);color:var(--gold-ink);border:1px solid var(--gold);
   border-radius:2px;padding:1px 6px;letter-spacing:.12em;vertical-align:middle}
 #improveRow{max-width:900px;margin:0 auto 8px;display:flex;gap:8px;flex-wrap:wrap}
-#improveBtn{flex:1 1 260px;border-color:var(--gold);color:var(--gold-ink);min-height:48px}
+#improveBtn{flex:0 1 auto;border-color:var(--gold);color:var(--gold-ink);min-height:40px;padding:6px 14px;font-size:13.5px}
 .pend .pend-act{min-height:44px;width:auto;color:var(--gold-ink);font-weight:700;padding:4px 8px}
 .collector{border:1px solid var(--gold);border-radius:8px;background:var(--panel2);
   padding:11px 13px;margin:10px 0 4px}
@@ -497,7 +497,7 @@ html,body{overflow-x:clip}
 <body>
 <div id="app">
   <aside id="side" aria-label="Conversas e ferramentas">
-    <div class="brand"><h1>Model<span class="go">Go</span> Chat <span class="ver-badge">v1.5</span></h1><p>Converse com os modelos da sua chave</p></div>
+    <div class="brand"><h1>Model<span class="go">Go</span> Chat <span class="ver-badge">v1.5.1</span></h1><p>Converse com os modelos da sua chave</p></div>
     <nav id="mainNav" aria-label="Seções"></nav>
     <div class="side-actions">
       <button class="btn btn-primary" id="newChatBtn"></button>
@@ -514,7 +514,7 @@ html,body{overflow-x:clip}
       <button class="btn" id="settingsBtn"></button>
       <details class="apk"><summary style="cursor:pointer;font:700 15px var(--serif);color:var(--gold-ink);min-height:44px">Usar no Android (APK)</summary>
         <p>Baixe o APK e instale no celular para conversar sem abrir o navegador. No app você cola sua chave de novo: chave e conversas ficam separadas das do site, sem sincronização. É um arquivo direto, não uma loja de aplicativos — o Android pode pedir uma confirmação para instalar.</p>
-        <a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.5" download id="apkBtn">Baixar APK para Android</a>
+        <a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.5.1" download id="apkBtn">Baixar APK para Android</a>
       </details>
     </div>
   </aside>
@@ -533,7 +533,7 @@ html,body{overflow-x:clip}
       <button class="icon-btn" id="criarTopBtn" aria-label="Criar imagem ou vídeo"></button>
       <button class="icon-btn" id="themeBtn" aria-label="Alternar tema"></button>
       <button class="icon-btn" id="fsBtn" aria-label="Tela cheia"></button>
-      <a class="icon-btn" href="ModelGo-Chat.apk?v=1.5" download aria-label="Baixar app Android" id="apkTop"></a>
+      <a class="icon-btn" href="ModelGo-Chat.apk?v=1.5.1" download aria-label="Baixar app Android" id="apkTop"></a>
     </header>
 
     <section id="msgs" aria-label="Conversa"><div class="wrap" id="msgWrap"></div></section>
@@ -724,7 +724,7 @@ html,body{overflow-x:clip}
       <label class="btn" for="importInput" style="cursor:pointer">Importar conversa ou backup (.md, .txt ou .json)</label>
       <input type="file" id="importInput" class="sr" accept=".md,.txt,.json,text/plain,application/json">
       <button class="btn" id="exportAllBtn">Backup de tudo (.json, sem a chave)</button>
-      <a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.5" download>Baixar APK para Android</a>
+      <a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.5.1" download>Baixar APK para Android</a>
       <button class="btn btn-danger" id="wipeBtn">Apagar todos os dados locais</button>
     </div>
     <p class="help" style="color:var(--muted);font-size:13.5px;margin-top:16px">
@@ -1301,7 +1301,7 @@ function tickerItems(){
   const st=!settings.key?["SEM CHAVE","warn"]:!settings.model?["CHAVE SALVA · SEM MODELO","warn"]:
     connectedTested?["CONECTADO (TESTADO)","up"]:["CHAVE + MODELO SALVOS","warn"];
   let host=settings.base;try{host=new URL(settings.base).host;}catch(e){}
-  const items=["MODELGO CHAT v1.5","CONVERSE COM OS MODELOS DA SUA CHAVE",
+  const items=["MODELGO CHAT v1.5.1","CONVERSE COM OS MODELOS DA SUA CHAVE",
     "MODELO <span class='gd'>"+esc(settings.model||"—")+"</span>",
     "STATUS <span class='"+st[1]+"'>"+st[0]+"</span>",
     "ENDEREÇO "+esc(host),
@@ -1355,8 +1355,8 @@ const SUGS=[
 ];
 function emptyHtml(){
   const sug='<div class="sugs">'+SUGS.map(s=>'<button class="sug" data-sug="'+esc(s[1])+'"><b>'+esc(s[0])+"</b><span>"+esc(s[1])+"</span></button>").join("")+"</div>";
-  const apk='<div class="setup-note"><p><b>Usar no Android:</b> baixe o APK e instale no celular para conversar sem abrir o navegador. No app você cola sua chave de novo: chave e conversas ficam separadas das do site, sem sincronização.</p><a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.5" download>Baixar APK para Android</a></div>';
-  if(!settings.key)return '<div id="empty"><p class="kicker">ModelGo Chat v1.5 · mesa Voxcapitalism</p>'+
+  const apk='<div class="setup-note"><p><b>Usar no Android:</b> baixe o APK e instale no celular para conversar sem abrir o navegador. No app você cola sua chave de novo: chave e conversas ficam separadas das do site, sem sincronização.</p><a class="btn btn-gold" href="ModelGo-Chat.apk?v=1.5.1" download>Baixar APK para Android</a></div>';
+  if(!settings.key)return '<div id="empty"><p class="kicker">ModelGo Chat v1.5.1</p>'+
     "<h2>Falta só a sua <em>chave</em> para começar</h2>"+
     "<p>Cole sua chave ModelGo, escolha um modelo liberado para ela e envie a primeira mensagem. Não há chave nem saldo incluídos: o uso é descontado da sua conta ModelGo.</p>"+
     '<button class="btn btn-primary" id="emptySetupBtn" style="min-height:52px;padding:13px 22px">Configurar minha chave</button>'+
